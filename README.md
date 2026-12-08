@@ -1,80 +1,34 @@
 # Barcode Label Designer
 
-A lightweight, purely client-side web application for designing and printing custom barcode labels. Built with vanilla JavaScript, HTML5, and CSS3, this tool allows users to visually arrange text and barcodes on a specific label dimension, save templates, and print them accurately.
+A client-side app for designing and printing barcode labels. It supports fixed and variable text, Code 128 barcodes, QR codes, shapes, layer groups, JSON template import/export, and CSV bulk printing.
 
-## 🚀 Features
+## Run locally
 
-- **Drag and Drop Interface:** Intuitive design canvas to precisely place label elements.
-- **Custom Label Dimensions:** Define exact width and height (in millimeters) for your label roll.
-- **Multiple Element Types Supported:**
-  - **Fixed Text:** Static text content with customizable fonts and sizes.
-  - **Variable Text:** Dynamic text blocks intended for programmatic or sequential data printing.
-  - **Code128 Barcode:** Industry-standard linear barcodes.
-  - **QR Code:** 2D matrix barcodes.
-- **Property Editing:** Real-time property panel to modify positions, sizes, text content, and variable names.
-- **Template Management:** Save and load your designs locally in the browser.
-- **Import / Export:** Export designs to JSON files and share or back them up, import them anytime.
-- **Advanced Printing Engine:**
-  - Print multiple copies seamlessly.
-  - Support for custom layouts such as **1-Up (Single Column)** and **2-Up (Two Columns)** layouts.
-  - Configurable horizontal gap parsing between columns.
-- **Design Experience:**
-  - Zoom Controls for fine detailing (50% up to 600%).
-  - Grid overlay toggle for alignment assistance.
-  - Dark Mode & Light Mode support for comfortable viewing.
+Serve this directory over HTTP and open it in a modern browser. For example:
 
-## 🛠️ Technology Stack
-
-- **Core:** Vanilla JavaScript, HTML5, CSS3
-- **Fonts:** Assorted Web Fonts retrieved via Google Fonts
-- **Dependencies (Loaded via CDN):**
-  - [interact.js](https://interactjs.io/) - For smooth drag-and-drop and resizing interactions.
-  - [JsBarcode](https://lindell.me/JsBarcode/) - For generating Code128 barcodes.
-  - [QRCode.js](https://davidshimjs.github.io/qrcodejs/) - For rendering high-quality QR codes.
-
-## 📂 Project Structure
-
-```text
-barcode-printer/
-├── css/
-│   ├── variables.css        # CSS custom properties (colors, spacing, themes)
-│   ├── base.css             # Reset and base element styles
-│   ├── layout.css           # App shell layout (sidebar, main, header)
-│   ├── components.css       # Reusable UI components (buttons, inputs, etc.)
-│   ├── toolbar.css          # Top properties toolbar styles
-│   ├── canvas.css           # Design canvas, grid overlay, resize handles
-│   ├── panels.css           # Sidebar panels (tools, layers)
-│   ├── modals.css           # Modal dialogs
-│   └── print.css            # @media print rules and print zone layout
-├── js/
-│   ├── app.js               # Application initialization and UI event binding
-│   ├── CanvasManager.js     # Manages canvas initialization, scaling, and grid
-│   ├── CSVParser.js         # Parses CSV uploads for bulk printing
-│   ├── ElementManager.js    # Handles elements creation, selection state, and positioning
-│   ├── ElementRenderer.js   # Responsible for DOM injection and rendering of tools
-│   ├── PrintEngine.js       # Prepares the hidden DOM printable area and processes layouts
-│   ├── PrintUIController.js # UI interactions for manual and bulk print modals
-│   ├── PropertyPanel.js     # Hooks element properties to the top properties toolbar
-│   ├── SnapGuides.js        # Photoshop-style smart alignment snap guides
-│   ├── TemplateManager.js   # Controls localStorage saves and JSON File API Import/Export
-│   └── ValueFormatter.js    # Pluggable formatter registry for variable output
-├── index.html               # Main HTML architecture and layout
-├── manifest.json            # PWA manifest for offline support
-├── sw.js                    # Service worker for asset caching
-└── README.md                # Project documentation
+```sh
+python3 -m http.server 8000
 ```
 
-## 💻 Getting Started
+Then visit `http://localhost:8000`. The app uses CDN scripts and Google Fonts, so an internet connection is needed on first load. The service worker can cache successfully fetched assets for later use; it does not run from a `file://` URL.
 
-This application requires zero build steps or server-side setups.
+Set the label size in millimeters, add elements from the left sidebar, and edit them using the toolbar above the canvas. Export a JSON file to save a design; import that file to restore it. Designs are not automatically saved in the browser. The theme and grid settings are saved locally.
 
-1. Clone or download the repository.
-2. Open `index.html` directly in your favorite modern web browser (Chrome, Firefox, Edge, Safari).
-3. Set your label dimensions (e.g., 50mm x 25mm) upon opening.
-4. Use the left **Tools** sidebar to drag elements to the design canvas.
-5. Setup the properties on the right **Properties** side panel.
-6. Click **Print** when your design is ready!
+Choose a preset in New Project or enter custom dimensions. To add more presets, edit `label-sizes.js`; sizes are width and height in millimeters. When deploying a change, also update the cache version in `sw.js` so installed copies receive it.
 
-## 📄 License
+For bulk printing, give variable elements a name, download the sample CSV, fill its rows, and upload it. CSV supports quoted commas, quotes, and line breaks. The optional `copies` column sets a row's quantity; print jobs are limited to 1,000 labels. Check the browser's print preview and printer settings for the intended physical label size.
 
-_(Add your license here)_
+## Files
+
+- `index.html` — app layout and CDN script references
+- `main.js` — canvas, elements, import/export, CSV, and printing
+- `label-sizes.js` — editable label size presets
+- `styles.css` — editor and print styles
+- `sw.js` and `manifest.json` — install and offline support
+- `icon.svg` — app icon
+
+There is no build step or server-side component.
+
+## License
+
+No license has been declared.

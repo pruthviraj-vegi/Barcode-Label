@@ -22,29 +22,18 @@
         <!-- Header / Toolbar -->
         <header class="top-bar" role="banner">
             <div class="brand">
-                <h1><img src="icon.svg" alt="App Logo" style="height: 28px; vertical-align: middle; margin-right: 12px; border-radius: 6px;">Barcode Label Designer</h1>
+                <h1><img src="icon.svg" alt="App Logo" class="brand-icon">Barcode Label Designer</h1>
             </div>
             <div class="top-actions" role="navigation" aria-label="Main Actions">
-                <button id="btn-new-project" class="btn primary" style="background-color: var(--secondary-color); margin-right: 15px;" aria-label="New Project">New Project</button>
-                <button id="btn-export-json" class="btn secondary" aria-label="Export Design to JSON">Export</button>
-                <button id="btn-import-json" class="btn secondary" aria-label="Import Design from JSON">Import</button>
+                <button id="btn-new-project" class="btn secondary" aria-label="New Project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New Project</span></button>
+                <button id="btn-export-json" class="btn secondary" aria-label="Export Design to JSON"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 17v3h14v-3"/></svg><span>Export</span></button>
+                <button id="btn-import-json" class="btn secondary" aria-label="Import Design from JSON"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M5 17v3h14v-3"/></svg><span>Import</span></button>
                 <input type="file" id="import-file-input" style="display: none;" accept=".json" aria-hidden="true">
-                <button id="btn-bulk-print" class="btn primary" style="background-color: var(--secondary-color);" aria-label="Bulk Print from CSV">Bulk Print (CSV)</button>
-                <button id="btn-print" class="btn primary" aria-label="Print Current Design">Print</button>
-                <div class="theme-switch-wrapper">
-                    <label class="theme-switch" for="checkbox-theme" aria-label="Toggle Dark Mode">
-                        <input type="checkbox" id="checkbox-theme" />
-                        <span class="slider round"></span>
-                    </label>
-                    <span id="theme-icon" aria-hidden="true">🌙</span>
-                </div>
-                <!-- Grid Switch -->
-                <div class="theme-switch-wrapper" style="margin-right:0;">
-                    <label class="theme-switch" for="checkbox-grid" aria-label="Toggle Canvas Grid">
-                        <input type="checkbox" id="checkbox-grid" />
-                        <span class="slider round"></span>
-                    </label>
-                    <span style="margin-left:8px; font-size:14px; font-weight:500;" aria-hidden="true">Grid</span>
+                <button id="btn-bulk-print" class="btn secondary" aria-label="Bulk Print from CSV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span>Bulk print</span></button>
+                <button id="btn-print" class="btn primary" aria-label="Print Current Design"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V4h10v4M7 17H5a2 2 0 0 1-2-2v-4a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v4a2 2 0 0 1-2 2h-2M7 14h10v6H7zM17 11h1"/></svg><span>Print</span></button>
+                <div class="header-preferences" role="group" aria-label="View settings">
+                    <button id="checkbox-grid" class="header-icon-button" type="button" aria-label="Show grid" aria-pressed="false" title="Show grid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 12h16M12 4v16"/></svg></button>
+                    <button id="checkbox-theme" class="header-icon-button" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"><span id="theme-icon" aria-hidden="true">☾</span></button>
                 </div>
             </div>
         </header>
@@ -55,8 +44,8 @@
                 <h2>Tools</h2>
                 <div class="tool-accordion" role="group" aria-label="Design Tools">
                     <!-- Text Tools -->
-                    <details class="tool-group" open>
-                        <summary class="tool-group-header">Text</summary>
+                    <div class="tool-group">
+                        <button type="button" class="tool-group-header" aria-label="Text tools" title="Text tools">T</button>
                         <div class="tool-grid">
                             <button class="tool-btn" data-tool="text">
                                 <span class="icon">T</span>
@@ -67,11 +56,11 @@
                                 Variable Text
                             </button>
                         </div>
-                    </details>
+                    </div>
                     
                     <!-- Barcode/QR -->
-                    <details class="tool-group">
-                        <summary class="tool-group-header">Codes</summary>
+                    <div class="tool-group">
+                        <button type="button" class="tool-group-header" aria-label="Code tools" title="Code tools">▥</button>
                         <div class="tool-grid">
                             <button class="tool-btn" data-tool="barcode">
                                 <span class="icon">||||</span>
@@ -82,11 +71,11 @@
                                 QR Code
                             </button>
                         </div>
-                    </details>
+                    </div>
 
                     <!-- Shapes -->
-                    <details class="tool-group">
-                        <summary class="tool-group-header">Shapes</summary>
+                    <div class="tool-group">
+                        <button type="button" class="tool-group-header" aria-label="Shape tools" title="Shape tools">◇</button>
                         <div class="tool-grid">
                             <button class="tool-btn" data-tool="line">
                                 <span class="icon">―</span>
@@ -101,7 +90,7 @@
                                 Circle
                             </button>
                         </div>
-                    </details>
+                    </div>
                 </div>
             </aside>
 
@@ -147,12 +136,16 @@
             <h2>New Label Design</h2>
             <p>Enter the exact dimensions of your label roll in millimeters (mm).</p>
             <div class="form-group">
+                <label for="label-size-preset">Label size</label>
+                <select id="label-size-preset"><option value="">Custom</option></select>
+            </div>
+            <div class="form-group">
                 <label for="label-width">Width (mm)</label>
-                <input type="number" id="label-width" value="50" min="10" step="1">
+                <input type="number" id="label-width" value="50" min="10" step="any">
             </div>
             <div class="form-group">
                 <label for="label-height">Height (mm)</label>
-                <input type="number" id="label-height" value="25" min="10" step="1">
+                <input type="number" id="label-height" value="25" min="10" step="any">
             </div>
             <button id="btn-create-canvas" class="btn primary full-width">Create Canvas</button>
         </div>
@@ -270,6 +263,7 @@
 
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <script src="label-sizes.js"></script>
     <script src="main.js"></script>
 </body>
 </html>

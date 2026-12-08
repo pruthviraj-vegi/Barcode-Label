@@ -1,3 +1,13 @@
+const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+})[char]);
+const MAX_PRINT_LABELS = 1000;
+const parseCopies = value => {
+    const text = String(value).trim();
+    const copies = Number(text);
+    return /^\d+$/.test(text) && Number.isSafeInteger(copies) && copies >= 1 && copies <= MAX_PRINT_LABELS ? copies : null;
+};
+
 /* --- ElementRenderer.js --- */
 /**
  * Shared element rendering utilities.
@@ -142,6 +152,7 @@ const ElementRenderer = {
         el.style.boxSizing = 'border-box';
         el.style.margin = '0';
         el.style.padding = '0';
+        el.style.zIndex = meta.zIndex;
 
         // Set container dimensions for ALL element types
         el.style.width = `${meta.width * pxPerMm}px`;
@@ -211,7 +222,7 @@ const ValueFormatter = {
             key: 'currency',
             name: 'Currency (1,000)',
             format: (val) => {
-                const num = parseFloat(val);
+                const num = Number(String(val).replace(/,/g, ''));
                 if (isNaN(num)) {
                     console.warn(`ValueFormatter: Could not parse '${val}' as a number for currency formatting.`);
                     return val;
@@ -900,10 +911,10 @@ class ElementManager {
 
             const isVisible = meta.visible !== false;
             div.innerHTML = `
-                <span class="visibility-toggle" style="cursor:pointer; margin-right:6px;" title="Toggle Visibility">${isVisible ? EYE_OPEN_SVG : EYE_CLOSED_SVG}</span>
-                <span class="icon" style="font-family:monospace; min-width:20px; display:inline-block;">${icon}</span>
-                <span class="name" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1;">${name}</span>
-                <span class="drag-handle" style="cursor:grab; opacity:0.5; padding:0 5px;">⋮⋮</span>
+                <span class="visibility-toggle" title="Toggle Visibility">${isVisible ? EYE_OPEN_SVG : EYE_CLOSED_SVG}</span>
+                <span class="icon">${icon}</span>
+                <span class="name">${escapeHtml(name)}</span>
+                <span class="drag-handle">⋮⋮</span>
             `;
 
             div.querySelector('.visibility-toggle').addEventListener('click', (e) => {
@@ -933,8 +944,8 @@ class ElementManager {
             summary.className = 'layer-group-header';
             const isGroupVisible = group.visible !== false;
             summary.innerHTML = `
-                <span class="group-visibility-toggle" style="cursor:pointer; margin-right:6px;" title="Toggle Group Visibility">${isGroupVisible ? EYE_OPEN_SVG : EYE_CLOSED_SVG}</span>
-                <span class="layer-group-name">${group.name}</span>
+                <span class="group-visibility-toggle" title="Toggle Group Visibility">${isGroupVisible ? EYE_OPEN_SVG : EYE_CLOSED_SVG}</span>
+                <span class="layer-group-name">${escapeHtml(group.name)}</span>
                 <span class="layer-group-count">${groupEls.length}</span>
                 <button class="layer-group-delete" title="Delete group">&times;</button>
             `;
@@ -1160,25 +1171,25 @@ class PropertyPanel {
         let html = `
             <div class="toolbar-group">
                 <div class="toolbar-input-wrap">
-                    <input type="number" id="prop-x" value="${meta.x.toFixed(2)}" step="0.1" title="X Position (mm)">
+                    <label for="prop-x">X</label><input type="number" id="prop-x" value="${meta.x.toFixed(2)}" step="0.1" title="X Position (mm)">
                 </div>
                 <div class="toolbar-input-wrap">
-                    <input type="number" id="prop-y" value="${meta.y.toFixed(2)}" step="0.1" title="Y Position (mm)">
+                    <label for="prop-y">Y</label><input type="number" id="prop-y" value="${meta.y.toFixed(2)}" step="0.1" title="Y Position (mm)">
                 </div>
             </div>
 
             <div class="toolbar-group">
                 <div class="toolbar-input-wrap">
-                    <input type="number" id="prop-w" value="${meta.width.toFixed(2)}" step="0.1" title="Width (mm)">
+                    <label for="prop-w">W</label><input type="number" id="prop-w" value="${meta.width.toFixed(2)}" step="0.1" title="Width (mm)">
                 </div>
                 <div class="toolbar-input-wrap">
-                    <input type="number" id="prop-h" value="${meta.height.toFixed(2)}" step="0.1" title="Height (mm)">
+                    <label for="prop-h">H</label><input type="number" id="prop-h" value="${meta.height.toFixed(2)}" step="0.1" title="Height (mm)">
                 </div>
             </div>
             
             <div class="toolbar-group">
-                <button id="btn-bring-forward" class="btn secondary" style="padding:4px 8px; font-size:11px; height:26px;">Front</button>
-                <button id="btn-send-backward" class="btn secondary" style="padding:4px 8px; font-size:11px; height:26px;">Back</button>
+                <button id="btn-bring-forward" class="btn secondary" >Front</button>
+                <button id="btn-send-backward" class="btn secondary" >Back</button>
             </div>
         `;
 
@@ -1215,7 +1226,7 @@ class PropertyPanel {
                     <div class="toolbar-divider"></div>
                     <div class="toolbar-group">
                         <div class="toolbar-input-wrap">
-                            <input type="text" id="prop-var-name" value="${meta.varName || ''}" placeholder="Key" title="Variable Key Map">
+                            <input type="text" id="prop-var-name" value="${escapeHtml(meta.varName || '')}" placeholder="Key" title="Variable Key Map">
                         </div>
                         <div class="toolbar-input-wrap">
                             <select id="prop-input-type" title="Variable Type">
@@ -1232,7 +1243,7 @@ class PropertyPanel {
                             </select>
                         </div>
                         <div class="toolbar-input-wrap">
-                            <input type="text" id="prop-text" value="${meta.text}" placeholder="Default value" title="Default Fallback Value" style="flex:1;">
+                            <input type="text" id="prop-text" value="${escapeHtml(meta.text)}" placeholder="Default value" title="Default Fallback Value" style="flex:1;">
                         </div>
                     </div>
                 `;
@@ -1241,7 +1252,7 @@ class PropertyPanel {
                     <div class="toolbar-divider"></div>
                     <div class="toolbar-group" style="flex:1;">
                         <div class="toolbar-input-wrap" style="flex:1;">
-                            <input type="text" id="prop-text" value="${meta.text}" style="width:100%; min-width:150px;" placeholder="Text content..." title="Text Content">
+                            <input type="text" id="prop-text" value="${escapeHtml(meta.text)}" style="width:100%; min-width:150px;" placeholder="Text content..." title="Text Content">
                         </div>
                     </div>
                 `;
@@ -1261,16 +1272,16 @@ class PropertyPanel {
             if (!meta.isVariableValue) {
                 html += `
                     <div class="toolbar-input-wrap" style="flex:1;">
-                        <input type="text" id="prop-val" value="${meta.value}" style="width:100%; min-width:150px;" placeholder="Barcode Value..." title="Code Value">
+                        <input type="text" id="prop-val" value="${escapeHtml(meta.value)}" style="width:100%; min-width:150px;" placeholder="Barcode Value..." title="Code Value">
                     </div>
                 `;
             } else {
                 html += `
                     <div class="toolbar-input-wrap">
-                        <input type="text" id="prop-var-name" value="${meta.varName || ''}" placeholder="Variable Map Key" title="Variable Map Key">
+                        <input type="text" id="prop-var-name" value="${escapeHtml(meta.varName || '')}" placeholder="Variable Map Key" title="Variable Map Key">
                     </div>
                     <div class="toolbar-input-wrap" style="flex:1;">
-                        <input type="text" id="prop-val" value="${meta.value}" style="width:100%; min-width:100px;" placeholder="Preview Output" title="Preview Resulting Value">
+                        <input type="text" id="prop-val" value="${escapeHtml(meta.value)}" style="width:100%; min-width:100px;" placeholder="Preview Output" title="Preview Resulting Value">
                     </div>
                 `;
             }
@@ -1291,7 +1302,7 @@ class PropertyPanel {
                 <div class="toolbar-divider"></div>
                 <div class="toolbar-group">
                     <div class="toolbar-input-wrap">
-                        <input type="color" id="prop-stroke-color" value="${meta.strokeColor || '#000000'}" title="Border Color">
+                        <input type="color" id="prop-stroke-color" value="${escapeHtml(meta.strokeColor || '#000000')}" title="Border Color">
                     </div>
                     <div class="toolbar-input-wrap">
                         <input type="number" id="prop-stroke-width" value="${meta.strokeThickness || 1}" min="0" step="1" title="Thickness/Width (px)">
@@ -1306,7 +1317,7 @@ class PropertyPanel {
                         <label for="prop-fill-transparent" style="cursor:pointer;" title="Transparent Fill">Clear</label>
                     </div>
                     <div class="toolbar-input-wrap" style="display:${isTransparent ? 'none' : 'flex'};" id="prop-fill-color-group">
-                        <input type="color" id="prop-fill-color" value="${isTransparent ? '#ffffff' : meta.fillColor}" title="Fill Color">
+                        <input type="color" id="prop-fill-color" value="${escapeHtml(isTransparent ? '#ffffff' : meta.fillColor)}" title="Fill Color">
                     </div>
                 `;
             }
@@ -1314,8 +1325,8 @@ class PropertyPanel {
         }
 
         html += `
-            <div style="margin-left:auto;">
-                <button id="btn-delete-el" class="btn danger" style="padding:6px 16px; height:30px; line-height:1;">Delete</button>
+            <div class="toolbar-delete">
+                <button id="btn-delete-el" class="btn danger">Delete</button>
             </div>
         `;
 
@@ -1425,14 +1436,20 @@ class TemplateManager {
     }
 
     deserialize(data) {
-        if (!data || !data.canvas || !data.elements) return;
+        if (!TemplateManager.isValid(data)) throw new Error('Invalid template structure');
 
         // Reset and apply canvas size
         this.canvasManager.resize(data.canvas.width, data.canvas.height);
 
         // Properly clear all elements (unsets interact.js listeners)
         this.elementManager.clearAll();
-        this.canvasManager.clear();
+
+        // Groups must exist before rendering so their visibility is applied.
+        this.elementManager.groups = data.groups || [];
+        this.elementManager._groupIdCounter = Math.max(
+            Number.isSafeInteger(data.groupIdCounter) ? data.groupIdCounter : 1,
+            ...this.elementManager.groups.map(g => Number(g.id.slice(6)) + 1), 1
+        );
 
         // Restore elements
         data.elements.forEach(meta => {
@@ -1441,22 +1458,46 @@ class TemplateManager {
         });
 
         // Restore counter (saved value or recalculate)
-        if (data.elementIdCounter) {
-            this.elementManager.elementIdCounter = data.elementIdCounter;
-        } else {
-            let maxId = 0;
-            data.elements.forEach(meta => {
-                const num = parseInt(meta.id.replace('el-', ''));
-                if (num > maxId) maxId = num;
-            });
-            this.elementManager.elementIdCounter = maxId + 1;
-        }
-
-        // Restore groups
-        this.elementManager.groups = data.groups || [];
-        this.elementManager._groupIdCounter = data.groupIdCounter || 1;
+        this.elementManager.elementIdCounter = Math.max(
+            Number.isSafeInteger(data.elementIdCounter) ? data.elementIdCounter : 1,
+            ...data.elements.map(meta => Number(meta.id.slice(3)) + 1), 1
+        );
 
         this.elementManager.selectElement(null);
+    }
+
+    static isValid(data) {
+        const finite = n => typeof n === 'number' && Number.isFinite(n);
+        if (!data || !data.canvas || !finite(data.canvas.width) || !finite(data.canvas.height) ||
+            data.canvas.width <= 0 || data.canvas.height <= 0 ||
+            data.canvas.width > 1000 || data.canvas.height > 1000 ||
+            !Array.isArray(data.elements) || data.elements.length > 1000 ||
+            (data.groups !== undefined && (!Array.isArray(data.groups) || data.groups.length > 1000))) return false;
+
+        const groups = data.groups || [];
+        const groupIds = new Set(groups.map(g => g && g.id));
+        if (groupIds.size !== groups.length || groups.some(g => !g || typeof g.id !== 'string' || !/^group-\d+$/.test(g.id) ||
+            !Number.isSafeInteger(Number(g.id.slice(6)) + 1) ||
+            typeof g.name !== 'string' || (g.visible !== undefined && typeof g.visible !== 'boolean'))) return false;
+
+        const ids = new Set();
+        const types = new Set(['text', 'var-text', 'barcode', 'qrcode', 'line', 'square', 'circle']);
+        return data.elements.every(meta => {
+            if (!meta || typeof meta.id !== 'string' || !/^el-\d+$/.test(meta.id) ||
+                !Number.isSafeInteger(Number(meta.id.slice(3)) + 1) || ids.has(meta.id) ||
+                !types.has(meta.type) || !['x', 'y', 'width', 'height', 'zIndex', 'fontSize'].every(k => finite(meta[k])) ||
+                meta.width <= 0 || meta.height <= 0 || meta.width > 1000 || meta.height > 1000 ||
+                meta.fontSize <= 0 || meta.fontSize > 500 ||
+                meta.group != null && !groupIds.has(meta.group) ||
+                (meta.visible !== undefined && typeof meta.visible !== 'boolean') ||
+                ['text', 'varName', 'value', 'fontFamily'].some(k => meta[k] !== undefined && typeof meta[k] !== 'string') ||
+                (meta.fontFamily && !ElementRenderer.FONTS.includes(meta.fontFamily)) ||
+                (meta.strokeThickness !== undefined && (!finite(meta.strokeThickness) || meta.strokeThickness < 0)) ||
+                ['strokeColor', 'fillColor'].some(k => meta[k] !== undefined &&
+                    meta[k] !== 'transparent' && meta[k] !== '' && !/^#[0-9a-fA-F]{6}$/.test(meta[k]))) return false;
+            ids.add(meta.id);
+            return true;
+        });
     }
 
     exportToFile() {
@@ -1479,6 +1520,8 @@ class TemplateManager {
         reader.onload = (e) => {
             try {
                 const data = JSON.parse(e.target.result);
+                if (!TemplateManager.isValid(data)) throw new Error('Invalid template structure');
+                if (this.elementManager.elements.length && !confirm('Replace the current design? Export it first if you want to keep it.')) return;
                 this.deserialize(data);
                 document.getElementById('modal-dimensions').classList.remove('active');
             } catch (err) {
@@ -1508,24 +1551,60 @@ class CSVParser {
         if (!text || !text.trim()) {
             return { success: false, error: "The uploaded CSV is empty." };
         }
+        if (variables.some(v => v.name.toLowerCase() === 'copies' || v.name === '_copies')) {
+            return { success: false, error: "Rename the 'copies' or '_copies' label variable before bulk printing." };
+        }
 
-        // Extremely basic CSV parsing (splits by newlines, then commas). 
-        // Note: This does not handle commas inside double quotes.
-        const lines = text.split(/\r?\n/).filter(line => line.trim() !== '');
+        const rows = [];
+        let row = [], field = '', quoted = false, closed = false;
+        text = text.replace(/^\uFEFF/, '');
+        for (let i = 0; i < text.length; i++) {
+            const char = text[i];
+            if (quoted) {
+                if (char === '"' && text[i + 1] === '"') { field += '"'; i++; }
+                else if (char === '"') { quoted = false; closed = true; }
+                else { field += char; }
+            } else if (char === '"') {
+                if (field.trim() !== '' || closed) return { success: false, error: `Invalid CSV quoting on row ${rows.length + 1}.` };
+                field = '';
+                quoted = true;
+            } else if (char === ',') {
+                row.push(field.trim()); field = ''; closed = false;
+            } else if (char === '\n' || char === '\r') {
+                row.push(field.trim()); field = ''; closed = false;
+                if (row.some(value => value !== '')) rows.push(row);
+                row = [];
+                if (char === '\r' && text[i + 1] === '\n') i++;
+            } else if (closed && char !== ' ' && char !== '\t') {
+                return { success: false, error: `Invalid CSV quoting on row ${rows.length + 1}.` };
+            } else if (!closed) {
+                field += char;
+            }
+        }
+        if (quoted) return { success: false, error: 'The CSV has an unclosed quoted field.' };
+        row.push(field.trim());
+        if (row.some(value => value !== '')) rows.push(row);
 
-        if (lines.length < 2) {
+        if (rows.length < 2) {
             return { success: false, error: "The CSV must contain a header row and at least one data row." };
         }
 
-        const headers = lines[0].split(',').map(h => h.trim());
+        const headers = rows.shift();
+        if (headers.some(h => !h) || new Set(headers).size !== headers.length ||
+            variables.some(v => !headers.includes(v.name))) {
+            return { success: false, error: 'The CSV needs unique headers for every label variable.' };
+        }
         const data = [];
 
-        for (let i = 1; i < lines.length; i++) {
-            const values = lines[i].split(',');
-            const rowObj = {};
+        for (let i = 0; i < rows.length; i++) {
+            const values = rows[i];
+            if (values.length !== headers.length) {
+                return { success: false, error: `CSV row ${i + 2} has ${values.length} columns; expected ${headers.length}.` };
+            }
+            const rowObj = Object.create(null);
 
             headers.forEach((header, index) => {
-                let val = values[index] ? values[index].trim() : '';
+                let val = values[index];
 
                 // If this header maps to a variable, apply its formatter immediately
                 const matchingVar = variables.find(v => v.name === header);
@@ -1535,6 +1614,9 @@ class CSVParser {
 
                 rowObj[header] = val;
             });
+            if (variables.some(v => !rowObj[v.name])) {
+                return { success: false, error: `CSV row ${i + 2} has an empty label variable.` };
+            }
             data.push(rowObj);
         }
 
@@ -1556,7 +1638,8 @@ class CSVParser {
             return null;
         }
 
-        const headers = ["copies", ...variables.map(v => v.name)].join(',');
+        const csvField = value => `"${String(value).replace(/"/g, '""')}"`;
+        const headers = ["copies", ...variables.map(v => v.name)].map(csvField).join(',');
         const sampleRow = ["1", ...variables.map(v => "SampleData")].join(',');
         return headers + "\n" + sampleRow;
     }
@@ -1707,6 +1790,10 @@ class PrintUIController {
     startPrintFlow() {
         this.elementManager.selectElement(null);
         this.variables = this.getVariables();
+        if (this.variables.some(v => v.name === '_copies')) {
+            alert("Rename the '_copies' label variable before printing.");
+            return;
+        }
         this.buildVariableForm();
 
         if (this.modal) {
@@ -1730,6 +1817,10 @@ class PrintUIController {
     startBulkPrintFlow() {
         this.elementManager.selectElement(null);
         this.variables = this.getVariables();
+        if (this.variables.some(v => v.name.toLowerCase() === 'copies' || v.name === '_copies')) {
+            alert("Rename the 'copies' or '_copies' label variable before bulk printing.");
+            return;
+        }
 
         // Reset the UI state
         if (this.inputCSVUpload) this.inputCSVUpload.value = '';
@@ -1761,19 +1852,20 @@ class PrintUIController {
         let html = '';
 
         this.variables.forEach(v => {
+            const name = escapeHtml(v.name);
             let inputHtml = '';
             if (v.type === 'date') {
-                inputHtml = `<input type="date" id="var-${v.name}" class="var-input" required>`;
+                inputHtml = `<input type="date" id="var-${name}" class="var-input" required>`;
             } else {
-                inputHtml = `<input type="text" id="var-${v.name}" class="var-input" required>`;
+                inputHtml = `<input type="text" id="var-${name}" class="var-input" required>`;
             }
 
             // Using the standard .form-group layout from other modals (e.g., New Label)
-            let hintHtml = v.formatter !== 'none' ? ` <span style="text-transform:none; font-weight:normal;">(Format: ${v.formatter})</span>` : '';
+            let hintHtml = v.formatter !== 'none' ? ` <span style="text-transform:none; font-weight:normal;">(Format: ${escapeHtml(v.formatter)})</span>` : '';
 
             html += `
                 <div class="form-group">
-                    <label for="var-${v.name}">${v.name}${hintHtml}</label>
+                    <label for="var-${name}">${name}${hintHtml}</label>
                     ${inputHtml}
                 </div>
             `;
@@ -1812,12 +1904,19 @@ class PrintUIController {
         const file = event.target.files[0];
         if (!file) return;
 
+        this.csvData = [];
+        if (this.groupBulkOption) this.groupBulkOption.style.display = 'none';
+        if (this.groupBulkRowSelect) this.groupBulkRowSelect.style.display = 'none';
+        if (this.previewContainer) this.previewContainer.style.display = 'none';
+        if (this.uploadStatus) this.uploadStatus.textContent = 'Status: Reading CSV...';
+
         const reader = new FileReader();
         reader.onload = (e) => {
             const text = e.target.result;
             const result = CSVParser.parse(text, this.variables);
 
             if (!result.success) {
+                if (this.uploadStatus) this.uploadStatus.textContent = `Status: ${result.error}`;
                 alert(result.error);
                 return;
             }
@@ -1846,6 +1945,10 @@ class PrintUIController {
                 if (this.groupBulkRowSelect) this.groupBulkRowSelect.style.display = 'block';
             }
         };
+        reader.onerror = () => {
+            if (this.uploadStatus) this.uploadStatus.textContent = 'Status: Could not read the CSV file.';
+            alert('Could not read the CSV file.');
+        };
         reader.readAsText(file);
     }
 
@@ -1858,7 +1961,7 @@ class PrintUIController {
         }
 
         let html = '<table><thead><tr>';
-        headers.forEach(h => { html += `<th>${h}</th>`; });
+        headers.forEach(h => { html += `<th>${escapeHtml(h)}</th>`; });
         html += '</tr></thead><tbody>';
 
         // Limit preview to first 5 rows
@@ -1868,7 +1971,7 @@ class PrintUIController {
             const row = this.csvData[i];
             headers.forEach(h => {
                 const val = row[h] !== undefined ? row[h] : '';
-                html += `<td>${val}</td>`;
+                html += `<td>${escapeHtml(val)}</td>`;
             });
             html += '</tr>';
         }
@@ -1884,11 +1987,15 @@ class PrintUIController {
     }
 
     executeManualPrint() {
-        const copies = parseInt(this.copiesInput ? this.copiesInput.value : 1) || 1;
+        const copies = parseCopies(this.copiesInput ? this.copiesInput.value : 1);
         const layout = parseInt(this.layoutSelect ? this.layoutSelect.value : 1) || 1;
-        const gapMm = parseFloat(this.gapInput ? this.gapInput.value : 2) || 0;
+        const gapMm = Number(this.gapInput ? this.gapInput.value : 2);
+        if (copies === null) {
+            alert(`Copies must be a whole number from 1 to ${MAX_PRINT_LABELS}.`);
+            return;
+        }
 
-        const formData = {};
+        const formData = Object.create(null);
         let hasError = false;
 
         this.variables.forEach(v => {
@@ -1916,13 +2023,12 @@ class PrintUIController {
         formData['_copies'] = copies;
         const rowsToPrint = [formData];
 
-        if (this.modal) this.modal.classList.remove('active');
-        this.printEngine.triggerBrowserPrint(rowsToPrint, layout, gapMm);
+        if (this.printEngine.triggerBrowserPrint(rowsToPrint, layout, gapMm) && this.modal) this.modal.classList.remove('active');
     }
 
     executeBulkPrint() {
         const layout = parseInt(this.bulkLayoutSelect ? this.bulkLayoutSelect.value : 1) || 1;
-        const gapMm = parseFloat(this.bulkGapInput ? this.bulkGapInput.value : 2) || 0;
+        const gapMm = Number(this.bulkGapInput ? this.bulkGapInput.value : 2);
 
         if (this.csvData.length === 0) {
             alert("Please upload a valid CSV file first.");
@@ -1933,12 +2039,11 @@ class PrintUIController {
 
         if (this.bulkOptionSelect && this.bulkOptionSelect.value === 'all') {
             rowsToPrint = this.csvData.map(row => {
-                const formattedRow = {};
+                const formattedRow = Object.create(null);
                 this.variables.forEach(v => {
                     formattedRow[v.name] = row[v.name] || '';
                 });
-                const rowCopies = parseInt(row['copies']) || parseInt(row['Copies']) || 1;
-                formattedRow['_copies'] = rowCopies;
+                formattedRow['_copies'] = row['copies'] ?? row['Copies'] ?? '1';
                 return formattedRow;
             });
         } else {
@@ -1948,17 +2053,15 @@ class PrintUIController {
                 return;
             }
             const row = this.csvData[selectedIndex];
-            const formattedRow = {};
+            const formattedRow = Object.create(null);
             this.variables.forEach(v => {
                 formattedRow[v.name] = row[v.name] || '';
             });
-            const rowCopies = parseInt(row['copies']) || parseInt(row['Copies']) || 1;
-            formattedRow['_copies'] = rowCopies;
+            formattedRow['_copies'] = row['copies'] ?? row['Copies'] ?? '1';
             rowsToPrint.push(formattedRow);
         }
 
-        if (this.bulkModal) this.bulkModal.classList.remove('active');
-        this.printEngine.triggerBrowserPrint(rowsToPrint, layout, gapMm);
+        if (this.printEngine.triggerBrowserPrint(rowsToPrint, layout, gapMm) && this.bulkModal) this.bulkModal.classList.remove('active');
     }
 }
 
@@ -1993,6 +2096,19 @@ class PrintEngine {
     }
 
     triggerBrowserPrint(rowsToPrint, layout, gapMm) {
+        let total = 0;
+        for (const row of rowsToPrint) {
+            const copies = parseCopies(row['_copies']);
+            if (copies === null || (total += copies) > MAX_PRINT_LABELS) {
+                alert(`Print jobs must contain 1 to ${MAX_PRINT_LABELS} labels, with valid whole-number copies per row.`);
+                return false;
+            }
+            row['_copies'] = copies;
+        }
+        if (!rowsToPrint.length || ![1, 2].includes(layout) || !Number.isFinite(gapMm) || gapMm < 0 || gapMm > 1000) {
+            alert('Check the print layout and gap.');
+            return false;
+        }
         this.updatePageSize(layout, gapMm);
         this.printZone.innerHTML = ''; // Ensure clear
 
@@ -2003,6 +2119,7 @@ class PrintEngine {
         setTimeout(() => {
             window.print();
         }, 500); // Increased slightly for bulk generation reliability
+        return true;
     }
 
     applyFormatting(val, formatterStr) {
@@ -2189,52 +2306,33 @@ const App = {
     setupThemeToggle() {
         const toggle = document.getElementById('checkbox-theme');
         const themeIcon = document.getElementById('theme-icon');
-
-        const isDark = localStorage.getItem('theme') === 'dark';
-        if (isDark) {
-            document.body.setAttribute('data-theme', 'dark');
-            toggle.checked = true;
-            themeIcon.textContent = '☀️';
-        }
-
-        // Grid Toggle Setup
         const gridToggle = document.getElementById('checkbox-grid');
-        const showGrid = localStorage.getItem('showGrid') === 'true';
-        if (showGrid) {
-            document.body.classList.add('show-grid');
-            gridToggle.checked = true;
-        }
 
-        toggle.addEventListener('change', (e) => {
-            if (e.target.checked) {
-                document.body.setAttribute('data-theme', 'dark');
-                localStorage.setItem('theme', 'dark');
-                themeIcon.textContent = '☀️';
-            } else {
-                document.body.removeAttribute('data-theme');
-                localStorage.setItem('theme', 'light');
-                themeIcon.textContent = '🌙';
-            }
+        const setTheme = (dark) => {
+            if (dark) document.body.setAttribute('data-theme', 'dark');
+            else document.body.removeAttribute('data-theme');
+            themeIcon.textContent = dark ? '☀' : '☾';
+            toggle.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+            toggle.title = toggle.getAttribute('aria-label');
+        };
+        const setGrid = (show) => {
+            document.body.classList.toggle('show-grid', show);
+            gridToggle.setAttribute('aria-pressed', String(show));
+            gridToggle.setAttribute('aria-label', show ? 'Hide grid' : 'Show grid');
+            gridToggle.title = gridToggle.getAttribute('aria-label');
+        };
+
+        setTheme(localStorage.getItem('theme') === 'dark');
+        setGrid(localStorage.getItem('showGrid') === 'true');
+        toggle.addEventListener('click', () => {
+            const dark = document.body.getAttribute('data-theme') !== 'dark';
+            setTheme(dark);
+            localStorage.setItem('theme', dark ? 'dark' : 'light');
         });
-
-        gridToggle.addEventListener('change', (e) => {
-            if (e.target.checked) {
-                document.body.classList.add('show-grid');
-                localStorage.setItem('showGrid', 'true');
-            } else {
-                document.body.classList.remove('show-grid');
-                localStorage.setItem('showGrid', 'false');
-            }
-        });
-
-        // Global Esc key listener to close modals
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                const activeModal = document.querySelector('.modal.active');
-                if (activeModal) {
-                    activeModal.classList.remove('active');
-                }
-            }
+        gridToggle.addEventListener('click', () => {
+            const show = !document.body.classList.contains('show-grid');
+            setGrid(show);
+            localStorage.setItem('showGrid', String(show));
         });
     },
 
@@ -2252,13 +2350,32 @@ const App = {
 
         const modalDimensions = document.getElementById('modal-dimensions');
         const btnCreateCanvas = document.getElementById('btn-create-canvas');
+        const sizePreset = document.getElementById('label-size-preset');
+        const widthInput = document.getElementById('label-width');
+        const heightInput = document.getElementById('label-height');
+
+        LABEL_SIZES.forEach((size, index) => sizePreset.add(new Option(size.name, index)));
+        const syncPreset = () => {
+            const index = LABEL_SIZES.findIndex(size => size.width === Number(widthInput.value) && size.height === Number(heightInput.value));
+            sizePreset.value = index < 0 ? '' : String(index);
+        };
+        sizePreset.addEventListener('change', () => {
+            if (sizePreset.value === '') return;
+            const size = LABEL_SIZES[Number(sizePreset.value)];
+            widthInput.value = size.width;
+            heightInput.value = size.height;
+        });
+        widthInput.addEventListener('input', syncPreset);
+        heightInput.addEventListener('input', syncPreset);
+        syncPreset();
 
         // Startup Dimensions
         const handleCreateWorkspace = () => {
             const width = parseFloat(document.getElementById('label-width').value);
             const height = parseFloat(document.getElementById('label-height').value);
 
-            if (width > 0 && height > 0) {
+            if (width > 0 && height > 0 && width <= 1000 && height <= 1000) {
+                if (this.elementManager.elements.length && !confirm('Start a new design? Export the current one first if you want to keep it.')) return;
                 modalDimensions.classList.remove('active');
                 this.initializeWorkspace(width, height);
             } else {
@@ -2348,6 +2465,9 @@ const App = {
             // If already initialized, just resize the existing workspace and clear it
             this.canvasManager.resize(widthMm, heightMm);
             this.elementManager.clearAll(); // Note: clearAll() already calls buildLayersPanel internally now
+            this.elementManager.groups = [];
+            this.elementManager._groupIdCounter = 1;
+            this.elementManager.buildLayersPanel();
 
             // Note: Keep zoom level intact
             return;

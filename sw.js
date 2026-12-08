@@ -1,11 +1,14 @@
-const CACHE_NAME = 'barcode-printer-v2';
+const CACHE_NAME = 'barcode-printer-v9';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
     './icon.svg',
     './styles.css',
     './main.js',
-    './manifest.json',
+    './label-sizes.js',
+    './manifest.json'
+];
+const OPTIONAL_ASSETS = [
     'https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js',
     'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js',
     'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
@@ -16,8 +19,9 @@ const ASSETS_TO_CACHE = [
 self.addEventListener('install', event => {
     event.waitUntil(
         caches.open(CACHE_NAME)
-            .then(cache => {
-                return cache.addAll(ASSETS_TO_CACHE);
+            .then(async cache => {
+                await cache.addAll(ASSETS_TO_CACHE);
+                await Promise.allSettled(OPTIONAL_ASSETS.map(url => cache.add(url)));
             })
     );
 });
